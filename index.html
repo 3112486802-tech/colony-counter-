@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>菌落计数仪 v5</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+:root{--bg:#06090f;--s:#0d1117;--s2:#161b22;--bd:#21262d;--bb:#30363d;--ac:#00e5a0;--ac2:#58a6ff;--ac3:#f0883e;--tx:#e6edf3;--td:#7d8590;--tm:#484f58}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font-family:'Noto Sans SC',-apple-system,sans-serif;min-height:100vh;overflow-x:hidden}
+.hd{background:rgba(6,9,15,0.88);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.logo{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--ac);letter-spacing:2px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.logo-dot{width:7px;height:7px;background:var(--ac);border-radius:50%;animation:p 2.5s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.4}}
+.badge{font-family:'JetBrains Mono',monospace;background:var(--ac);color:#000;font-size:12px;font-weight:700;padding:4px 14px;border-radius:100px;min-width:48px;text-align:center}
+main{padding:0 0 100px}
+.uz{margin:12px 14px;border:1.5px dashed var(--bb);border-radius:14px;background:var(--s);padding:36px 20px;text-align:center;cursor:pointer;position:relative;overflow:hidden}
+.ui{font-size:36px;margin-bottom:12px}
+.ut{color:var(--td);font-size:13px;line-height:1.7}
+.ut strong{color:var(--ac);display:block;font-size:15px;margin-bottom:2px}
+#fi{display:none}
+.cc{position:relative;width:100%;display:none;border-radius:12px;overflow:hidden;background:#000}
+.cc.active{display:block}
+#dc{width:100%;height:auto;display:block;max-height:60vh;object-fit:contain}
+.co{position:absolute;top:8px;right:8px;display:flex;gap:5px;flex-direction:column}
+.vb{background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.1);color:var(--td);font-size:10px;font-family:'JetBrains Mono',monospace;padding:4px 10px;border-radius:6px;cursor:pointer;backdrop-filter:blur(8px)}
+.vb.active{border-color:var(--ac);color:var(--ac);background:rgba(0,229,160,.1)}
+.sec{margin:0 14px 10px;background:var(--s);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.sh{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:var(--s2);user-select:none}
+.st{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--td);letter-spacing:.8px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.st .d{width:5px;height:5px;border-radius:50%}
+.ch{color:var(--tm);transition:transform .25s;font-size:10px}.ch.open{transform:rotate(180deg)}
+.sb{padding:14px;display:none}.sb.open{display:block}
+.pr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}.pr:last-child{margin-bottom:0}
+.pl{font-size:12px;color:var(--td);flex:1;line-height:1.4}
+.pl strong{display:block;color:var(--tx);font-size:13px;font-weight:500;margin-bottom:1px}
+.pc{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pv{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ac);min-width:42px;text-align:right}
+input[type="range"]{-webkit-appearance:none;width:100px;height:3px;background:var(--bb);border-radius:2px;outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--ac);border-radius:50%;cursor:pointer}
+.tg{width:38px;height:20px;background:var(--bb);border-radius:10px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0}
+.tg.on{background:var(--ac)}.tg::after{content:'';position:absolute;width:14px;height:14px;background:white;border-radius:50%;top:3px;left:3px;transition:left .3s}.tg.on::after{left:21px}
+.ab{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:420px;padding:15px;background:var(--ac);border:none;border-radius:12px;color:#000;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;letter-spacing:1.5px;cursor:pointer;z-index:99;box-shadow:0 4px 20px rgba(0,229,160,.25);text-transform:uppercase}
+.ab:active{transform:translateX(-50%) scale(.98)}.ab:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.pw{margin:0 14px 10px;background:var(--s);border:1px solid var(--bd);border-radius:10px;padding:11px 14px;display:none}
+.pw.active{display:block}
+.pwl{font-size:10px;color:var(--td);margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+.pt{height:3px;background:var(--bd);border-radius:2px;overflow:hidden}.pf{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:2px;width:0%;transition:width .3s}
+.rp{margin:0 14px 10px;background:var(--s);border:1px solid rgba(0,229,160,.3);border-radius:12px;overflow:hidden;display:none;box-shadow:0 0 30px rgba(0,229,160,.06)}.rp.active{display:block}
+.rh{background:linear-gradient(135deg,rgba(0,229,160,.08),rgba(88,166,255,.08));padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd)}
+.rt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ac);letter-spacing:1.5px;text-transform:uppercase}
+.cp{display:inline-block;background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.2);color:var(--ac);font-size:10px;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px}
+.bc{font-family:'JetBrains Mono',monospace;font-size:56px;font-weight:700;color:var(--ac);text-align:center;padding:20px 0 6px;line-height:1;text-shadow:0 0 40px rgba(0,229,160,.15)}
+.cu{font-size:11px;color:var(--td);text-align:center;margin-bottom:16px;font-family:'JetBrains Mono',monospace}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bd);border-top:1px solid var(--bd)}
+.sc{background:var(--s);padding:12px 14px;text-align:center}
+.sv{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--tx)}.sk{font-size:10px;color:var(--td);margin-top:2px}
+.dr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--bd);font-size:11px;font-family:'JetBrains Mono',monospace}
+.ir{color:var(--td);font-size:10px}
+.cm{position:absolute;border-radius:50%;pointer-events:none;border:1.5px solid var(--ac);box-shadow:0 0 4px rgba(0,229,160,.4)}
+.cm.big{border-color:var(--ac3);box-shadow:0 0 4px rgba(240,136,62,.4)}
+.dl{margin:0 14px 10px;background:var(--s);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--td);max-height:200px;overflow-y:auto;display:none;white-space:pre-wrap;line-height:1.6}.dl.active{display:block}
+#src{display:none}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="logo"><div class="logo-dot"></div>Colony·Counter v5</div>
+  <div class="badge" id="topN">--</div>
+</header>
+<main>
+  <div class="uz" id="uz" onclick="document.getElementById('fi').click()">
+    <div class="cc" id="cc">
+      <canvas id="dc"></canvas>
+      <div class="co" id="co" style="display:none">
+        <button class="vb active" data-v="result" onclick="sv('result',event)">结果</button>
+        <button class="vb" data-v="original" onclick="sv('original',event)">原图</button>
+        <button class="vb" data-v="binary" onclick="sv('binary',event)">二值化</button>
+      </div>
+    </div>
+    <div id="up"><div class="ui">🔬</div><div class="ut"><strong>拍照 / 选择图片</strong>全自动检测 · 笔迹排除 · Otsu阈值</div></div>
+    <input type="file" id="fi" accept="image/*" onclick="this.value=''">
+  </div>
+  <div class="pw" id="pw"><div class="pwl" id="pwl">初始化...</div><div class="pt"><div class="pf" id="pf"></div></div></div>
+  <div class="dl" id="dl"></div>
+  <div class="rp" id="rp">
+    <div class="rh"><span class="rt">▸ Result</span><span class="cp" id="qc">-</span></div>
+    <div class="bc" id="bn">0</div>
+    <div class="cu" id="cl">检测菌落数</div>
+    <div class="sg">
+      <div class="sc"><div class="sv" id="s1">-</div><div class="sk">检测</div></div>
+      <div class="sc"><div class="sv" id="s2">-</div><div class="sk">排除</div></div>
+      <div class="sc"><div class="sv" id="s3">-</div><div class="sk">平均面积</div></div>
+      <div class="sc"><div class="sv" id="s4">-</div><div class="sk">自动阈值</div></div>
+    </div>
+    <div class="dr ir" id="autoRow"><span id="autoTxt">-</span></div>
+  </div>
+
+  <div class="sec"><div class="sh" onclick="ts('ms')"><span class="st"><span class="d" style="background:var(--ac)"></span>手动微调</span><span class="ch" id="msCh">▾</span></div>
+    <div class="sb" id="ms">
+      <div class="pr"><div class="pl"><strong>灵敏度微调</strong>-50~+50 (0=全自动)</div><div class="pc"><input type="range" min="-50" max="50" value="0" id="sensAdj" oninput="document.getElementById('sensAdjV').textContent=this.value"><span class="pv" id="sensAdjV">0</span></div></div>
+      <div class="pr"><div class="pl"><strong>边缘推算</strong>密度外推边缘菌落</div><div class="pc"><div class="tg" id="edgeTg" onclick="this.classList.toggle('on')"></div></div></div>
+      <div class="pr"><div class="pl"><strong>暗菌落</strong>菌落比背景暗</div><div class="pc"><div class="tg" id="darkTg" onclick="this.classList.toggle('on')"></div></div></div>
+      <div class="pr"><div class="pl"><strong>最小面积</strong></div><div class="pc"><input type="range" min="5" max="200" value="10" id="minA" oninput="document.getElementById('minAV').textContent=this.value+'px²'"><span class="pv" id="minAV">10px²</span></div></div>
+    </div>
+  </div>
+</main>
+<button class="ab" id="ab" disabled onclick="run()">选择图像开始</button>
+<canvas id="src"></canvas>
+<script>
+let origData=null,origRGBA=null,curView='result',lastR=null,binImgD=null,resImgD=null;
+const DL=[];function dbg(m){DL.push(m);const e=document.getElementById('dl');e.textContent=DL.join('\n');e.scrollTop=e.scrollHeight;}
+function ts(id){document.getElementById(id).classList.toggle('open');document.getElementById(id+'Ch').classList.toggle('open');}
+function sp(p,l){document.getElementById('pf').style.width=p+'%';document.getElementById('pwl').textContent=l;}
+function spv(v){document.getElementById('pw').classList.toggle('active',v);}
+function dl(ms){return new Promise(r=>setTimeout(r,ms));}
+
+document.getElementById('fi').addEventListener('change',function(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();reader.onload=function(ev){
+    const img=new Image();img.onload=function(){
+      const src=document.getElementById('src'),ctx=src.getContext('2d');
+      const MAX=2000;let w=img.width,h=img.height;
+      if(w>MAX){h=h*MAX/w;w=MAX;}if(h>MAX){w=w*MAX/h;h=MAX;}
+      src.width=Math.round(w);src.height=Math.round(h);ctx.drawImage(img,0,0,src.width,src.height);
+      origData=ctx.getImageData(0,0,src.width,src.height);origRGBA=new Uint8Array(origData.data);
+      const d=document.getElementById('dc');d.width=src.width;d.height=src.height;d.getContext('2d').putImageData(origData,0,0);
+      document.getElementById('up').style.display='none';document.getElementById('cc').classList.add('active');
+      document.getElementById('co').style.display='flex';document.getElementById('ab').disabled=false;
+      document.getElementById('ab').textContent='▸ 开始分析';document.getElementById('rp').classList.remove('active');
+      document.getElementById('dl').classList.remove('active');DL.length=0;curView='result';
+    };img.src=ev.target.result;
+  };reader.readAsDataURL(file);
+});
+
+const zone=document.getElementById('uz');
+zone.addEventListener('dragover',e=>{e.preventDefault();});
+zone.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);document.getElementById('fi').files=dt.files;document.getElementById('fi').dispatchEvent(new Event('change'));}});
+
+function sv(v,ev){if(ev)ev.stopPropagation();curView=v;
+  document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  const d=document.getElementById('dc'),ctx=d.getContext('2d');
+  document.querySelectorAll('.cm').forEach(m=>m.remove());
+  if(v==='original'&&origData)ctx.putImageData(origData,0,0);
+  else if(v==='binary'&&binImgD)ctx.putImageData(binImgD,0,0);
+  else if(v==='result'&&resImgD){ctx.putImageData(resImgD,0,0);if(lastR)drawM(lastR,d);}
+}
+function drawM(cols,cv){
+  const ct=document.getElementById('cc'),rect=cv.getBoundingClientRect();
+  const sc=Math.min(rect.width/cv.width,rect.height/cv.height);
+  const ox=(rect.width-cv.width*sc)/2,oy=(rect.height-cv.height*sc)/2;
+  cols.forEach(c=>{const m=document.createElement('div');m.className='cm'+(c.big?' big':'');
+    const r=Math.max(3,c.r*sc*1.2);m.style.cssText='left:'+(ox+c.x*sc-r)+'px;top:'+(oy+c.y*sc-r)+'px;width:'+(r*2)+'px;height:'+(r*2)+'px;';ct.appendChild(m);});
+}
+
+// ═══ Core Image Processing ═══
+function gBlur(d,w,h,sig){
+  if(sig<.3)return new Float32Array(d);
+  const ks=Math.max(3,Math.round(sig*4)*2+1),half=ks>>1,k=new Float32Array(ks);
+  let s=0;for(let i=0;i<ks;i++){k[i]=Math.exp(-(i-half)*(i-half)/(2*sig*sig));s+=k[i];}
+  for(let i=0;i<ks;i++)k[i]/=s;
+  const t=new Float32Array(w*h),o=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let i=0;i<ks;i++)v+=d[y*w+Math.min(w-1,Math.max(0,x+i-half))]*k[i];t[y*w+x]=v;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let i=0;i<ks;i++)v+=t[Math.min(h-1,Math.max(0,y+i-half))*w+x]*k[i];o[y*w+x]=v;}
+  return o;
+}
+
+// ImageJ-style Otsu on a histogram array[256]
+function otsu256(hist){
+  let total=0;for(let i=0;i<256;i++)total+=hist[i];
+  if(total===0)return 128;
+  let sumAll=0;for(let i=0;i<256;i++)sumAll+=i*hist[i];
+  let wB=0,sumB=0,maxBCV=0,thresh=0;
+  for(let t=0;t<256;t++){
+    wB+=hist[t];if(wB===0)continue;const wF=total-wB;if(wF===0)break;
+    sumB+=t*hist[t];const mB=sumB/wB,mF=(sumAll-sumB)/wF;
+    const bcv=wB*wF*(mB-mF)*(mB-mF);
+    if(bcv>maxBCV){maxBCV=bcv;thresh=t;}
+  }
+  return thresh;
+}
+
+function detectPlate(rgba,w,h){
+  const gray=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)gray[i]=.299*rgba[i*4]+.587*rgba[i*4+1]+.114*rgba[i*4+2];
+  const ds=3,dw=Math.ceil(w/ds),dh=Math.ceil(h/ds);
+  const dd=new Float32Array(dw*dh);
+  for(let y=0;y<dh;y++)for(let x=0;x<dw;x++)dd[y*dw+x]=gray[Math.min(h-1,y*ds)*w+Math.min(w-1,x*ds)];
+  const hist=new Array(256).fill(0);for(let i=0;i<dw*dh;i++)hist[Math.round(Math.min(255,Math.max(0,dd[i])))]++;
+  const pmt=Math.round(otsu256(hist)*.35);
+  const vis=new Uint8Array(dw*dh);let bA=0,bSX=0,bSY=0,bMinX=dw,bMaxX=0,bMinY=dh,bMaxY=0;
+  for(let sy=0;sy<dh;sy++)for(let sx=0;sx<dw;sx++){
+    if(vis[sy*dw+sx]||dd[sy*dw+sx]<pmt)continue;
+    const q=[sx+sy*dw];vis[sy*dw+sx]=1;let head=0,area=0,sumX=0,sumY=0,mnX=sx,mxX=sx,mnY=sy,mxY=sy;
+    while(head<q.length){const idx=q[head++],qx=idx%dw,qy=Math.floor(idx/dw);area++;sumX+=qx;sumY+=qy;
+      if(qx<mnX)mnX=qx;if(qx>mxX)mxX=qx;if(qy<mnY)mnY=qy;if(qy>mxY)mxY=qy;
+      for(const[nx,ny]of[[qx-1,qy],[qx+1,qy],[qx,qy-1],[qx,qy+1]]){
+        if(nx<0||nx>=dw||ny<0||ny>=dh||vis[ny*dw+nx]||dd[ny*dw+nx]<pmt)continue;vis[ny*dw+nx]=1;q.push(nx+ny*dw);}}
+    if(area>bA){bA=area;bSX=sumX;bSY=sumY;bMinX=mnX;bMaxX=mxX;bMinY=mnY;bMaxY=mxY;}}
+  if(bA<50)return{cx:w/2,cy:h/2,r:Math.min(w,h)*.44};
+  return{cx:(bSX/bA)*ds,cy:(bSY/bA)*ds,r:Math.min(bMaxX-bMinX,bMaxY-bMinY)*ds*.50};
+}
+
+async function run(){
+  const btn=document.getElementById('ab');btn.disabled=true;btn.textContent='分析中...';
+  spv(true);DL.length=0;document.getElementById('dl').classList.add('active');
+  sp(0,'初始化...');await dl(20);
+  const w=origData.width,h=origData.height,rgba=origRGBA,N=w*h;
+  dbg('图像: '+w+'×'+h);
+
+  // Extract V channel (HSV)
+  const Vorig=new Float32Array(N);
+  for(let i=0;i<N;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];Vorig[i]=Math.max(r,g,b);}
+  const V=gBlur(Vorig,w,h,1.0);
+
+  // Pen mask (red/blue ink)
+  sp(5,'笔迹检测...');await dl(10);
+  const pen=new Uint8Array(N);
+  let penN=0;
+  for(let i=0;i<N;i++){
+    const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+    const sat=mx>0?d/mx*255:0;
+    let hue=0;if(d>0){if(mx===r)hue=((g-b)/d%6)*30;else if(mx===g)hue=((b-r)/d+2)*30;else hue=((r-g)/d+4)*30;if(hue<0)hue+=180;}
+    if(sat>100&&mx>60&&(hue<10||hue>170)){pen[i]=1;penN++;}
+    if(sat>80&&mx>50&&hue>=100&&hue<=130){pen[i]=1;penN++;}
+  }
+  if(penN>0){const dr=12,dil=new Uint8Array(N);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!pen[y*w+x])continue;
+      for(let dy=-dr;dy<=dr;dy++)for(let dx=-dr;dx<=dr;dx++){if(dx*dx+dy*dy>dr*dr)continue;
+        const nx=x+dx,ny=y+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h)dil[ny*w+nx]=1;}}
+    for(let i=0;i<N;i++)pen[i]=dil[i];}
+  dbg('笔迹: '+penN+'px');
+
+  // Plate detection
+  sp(10,'平皿检测...');await dl(10);
+  const plate=detectPlate(rgba,w,h);
+  const safeR=plate.r*.88;
+  const innerR=plate.r*.70;
+  dbg('平皿 r='+plate.r.toFixed(0)+' safe='+safeR.toFixed(0));
+
+  // Masks
+  const mask=new Uint8Array(N),innerMask=new Uint8Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dd=Math.sqrt((x-plate.cx)**2+(y-plate.cy)**2);
+    if(dd<=safeR&&!pen[y*w+x])mask[y*w+x]=1;
+    if(dd<=innerR&&!pen[y*w+x])innerMask[y*w+x]=1;
+  }
+
+  // Background subtraction (σ = 10% of plate radius)
+  sp(20,'背景扣除...');await dl(10);
+  const bgS=Math.max(15,plate.r*.08);
+  const bg=gBlur(V,w,h,bgS);
+  const isDark=document.getElementById('darkTg').classList.contains('on');
+  const diff=new Float32Array(N);
+  for(let i=0;i<N;i++)diff[i]=mask[i]?(isDark?bg[i]-V[i]:V[i]-bg[i]):0;
+  dbg('背景σ='+bgS.toFixed(0));
+
+  // ═══ AUTO THRESHOLD: Otsu on positive diff from inner 70% ═══
+  sp(35,'Otsu阈值...');await dl(10);
+  // Collect positive values in inner zone, build histogram
+  let posMin=Infinity,posMax=-Infinity,posCount=0;
+  for(let i=0;i<N;i++){if(!innerMask[i]||diff[i]<=0)continue;
+    if(diff[i]<posMin)posMin=diff[i];if(diff[i]>posMax)posMax=diff[i];posCount++;}
+  if(posCount<100){posMin=0;posMax=50;}
+  const range=posMax-posMin||1;
+  const hist=new Array(256).fill(0);
+  for(let i=0;i<N;i++){if(!innerMask[i]||diff[i]<=0)continue;
+    const bin=Math.min(255,Math.floor((diff[i]-posMin)/range*255));hist[bin]++;}
+  const otsuBin=otsu256(hist);
+  let autoThresh=posMin+otsuBin/255*range;
+
+  // Safety: clamp to reasonable fg%
+  const sensAdj=parseInt(document.getElementById('sensAdj').value)||0;
+  autoThresh*=Math.pow(0.98,-sensAdj); // +50→more sensitive, -50→less
+  autoThresh=Math.max(3,autoThresh);
+
+  // Check fg% and adjust if too high
+  let fgCount=0;for(let i=0;i<N;i++)if(mask[i]&&diff[i]>autoThresh)fgCount++;
+  let maskTotal=0;for(let i=0;i<N;i++)if(mask[i])maskTotal++;
+  let fgPct=fgCount/maskTotal*100;
+  let adjThresh=autoThresh;
+  while(fgPct>10&&adjThresh<200){adjThresh*=1.2;fgCount=0;for(let i=0;i<N;i++)if(mask[i]&&diff[i]>adjThresh)fgCount++;fgPct=fgCount/maskTotal*100;}
+  dbg('Otsu='+autoThresh.toFixed(1)+' adj='+adjThresh.toFixed(1)+' fg='+fgPct.toFixed(1)+'% sens='+sensAdj);
+
+  // Binarize
+  sp(45,'二值化...');await dl(10);
+  const bin=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(mask[i]&&diff[i]>adjThresh)bin[i]=1;
+
+  // Morph open (3x3 cross erosion then dilation)
+  const ero=new Uint8Array(N),opn=new Uint8Array(N);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){if(!bin[y*w+x])continue;
+    if(bin[(y-1)*w+x]&&bin[(y+1)*w+x]&&bin[y*w+x-1]&&bin[y*w+x+1])ero[y*w+x]=1;}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(ero[y*w+x]||ero[(y-1)*w+x]||ero[(y+1)*w+x]||ero[y*w+x-1]||ero[y*w+x+1])opn[y*w+x]=1;}
+  for(let i=0;i<N;i++)if(!mask[i])opn[i]=0;
+
+  // Hole fill
+  const ext=new Uint8Array(N),fq=[];
+  for(let x=0;x<w;x++){if(!opn[x]){ext[x]=1;fq.push(x);}if(!opn[(h-1)*w+x]){ext[(h-1)*w+x]=1;fq.push((h-1)*w+x);}}
+  for(let y=0;y<h;y++){if(!opn[y*w]){ext[y*w]=1;fq.push(y*w);}if(!opn[y*w+w-1]){ext[y*w+w-1]=1;fq.push(y*w+w-1);}}
+  let fh=0;while(fh<fq.length){const idx=fq[fh++],fx=idx%w,fy=Math.floor(idx/w);
+    for(const[nx,ny]of[[fx-1,fy],[fx+1,fy],[fx,fy-1],[fx,fy+1]]){
+      if(nx<0||nx>=w||ny<0||ny>=h)continue;const ni=ny*w+nx;if(!ext[ni]&&!opn[ni]){ext[ni]=1;fq.push(ni);}}}
+  const filled=new Uint8Array(N);for(let i=0;i<N;i++)filled[i]=(opn[i]||!ext[i])?mask[i]:0;
+
+  // Binary display
+  const bImg=new ImageData(w,h);
+  for(let i=0;i<N;i++){const v=filled[i]?255:0;bImg.data[i*4]=v;bImg.data[i*4+1]=v;bImg.data[i*4+2]=v;bImg.data[i*4+3]=255;}
+  binImgD=bImg;
+
+  // CC labeling
+  sp(55,'连通区域...');await dl(10);
+  const labels=new Int32Array(N);let nxt=1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(!filled[y*w+x]||labels[y*w+x])continue;
+    const q=[x+y*w];labels[y*w+x]=nxt;let qh=0;
+    while(qh<q.length){const idx=q[qh++],cx2=idx%w,cy2=Math.floor(idx/w);
+      for(const[nx,ny]of[[cx2-1,cy2],[cx2+1,cy2],[cx2,cy2-1],[cx2,cy2+1]]){
+        if(nx<0||nx>=w||ny<0||ny>=h||!filled[ny*w+nx]||labels[ny*w+nx])continue;
+        labels[ny*w+nx]=nxt;q.push(nx+ny*w);}}nxt++;}
+  const ccN=nxt-1;
+
+  // Blob analysis with auto contrast filter
+  sp(70,'分析...');await dl(10);
+  const minArea=parseInt(document.getElementById('minA').value)||10;
+  const bA=new Int32Array(ccN+1),bX=new Float64Array(ccN+1),bY=new Float64Array(ccN+1),bP=new Int32Array(ccN+1),bV=new Float64Array(ccN+1);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const id=labels[y*w+x];if(!id)continue;
+    bA[id]++;bX[id]+=x;bY[id]+=y;bV[id]+=Vorig[y*w+x];
+    const l=x>0?labels[y*w+x-1]:0,r2=x<w-1?labels[y*w+x+1]:0,u=y>0?labels[(y-1)*w+x]:0,d2=y<h-1?labels[(y+1)*w+x]:0;
+    if(l!==id||r2!==id||u!==id||d2!==id)bP[id]++;}
+
+  // Compute contrast for each blob
+  const blobs=[];
+  for(let id=1;id<=ccN;id++){
+    const a=bA[id];if(a<minArea||a>10000)continue;
+    const cx=bX[id]/a,cy=bY[id]/a;
+    const dist=Math.sqrt((cx-plate.cx)**2+(cy-plate.cy)**2);
+    if(dist>safeR)continue;
+    const p=bP[id],circ=Math.min(1,p>0?(4*Math.PI*a)/(p*p):0);
+    if(circ<.20)continue;
+    const rad=Math.sqrt(a/Math.PI);
+    // Annulus contrast in ORIGINAL V
+    const dr2=Math.max(4,Math.round(rad*.6));
+    let aS=0,aN=0;
+    const y0=Math.max(0,Math.round(cy-rad-dr2)),y1=Math.min(h,Math.round(cy+rad+dr2));
+    const x0=Math.max(0,Math.round(cx-rad-dr2)),x1=Math.min(w,Math.round(cx+rad+dr2));
+    for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){
+      if(labels[yy*w+xx]!==id&&mask[yy*w+xx]){const dd=Math.sqrt((xx-cx)**2+(yy-cy)**2);
+        if(dd<=rad+dr2){aS+=Vorig[yy*w+xx];aN++;}}}
+    const lbg=aN>0?aS/aN:bV[id]/a;
+    const con=Math.abs(bV[id]/a-lbg);
+    blobs.push({id,a,x:cx,y:cy,r:rad,circ,con,inInner:dist<innerR});
+  }
+
+  // Auto contrast filter: Otsu on contrast values
+  sp(82,'自动对比度过滤...');await dl(10);
+  let accepted=blobs,rejected=0,autoConThresh=0;
+  if(blobs.length>5){
+    const cons=blobs.map(b=>b.con);
+    const cMax=Math.max(...cons)||1;
+    const cHist=new Array(256).fill(0);
+    for(const c of cons){const bin2=Math.min(255,Math.floor(c/cMax*255));cHist[bin2]++;}
+    const cOtsu=otsu256(cHist);
+    autoConThresh=cOtsu/255*cMax;
+    // Use 30% of Otsu as threshold (gentle filter)
+    autoConThresh*=0.3;
+    accepted=blobs.filter(b=>b.con>=autoConThresh);
+    rejected=blobs.length-accepted.length;
+    dbg('对比度Otsu='+autoConThresh.toFixed(1)+' → 通过 '+accepted.length+', 排除 '+rejected);
+  }
+
+  // Edge estimation
+  let edgeEst=0;
+  if(document.getElementById('edgeTg').classList.contains('on')){
+    const ic=accepted.filter(b=>b.inInner).length;
+    const ia=Math.PI*innerR*innerR;
+    edgeEst=Math.round(ic/ia*Math.PI*(plate.r**2-safeR**2));
+  }
+
+  // Result
+  sp(90,'渲染...');await dl(10);
+  const rImg=new ImageData(w,h);for(let i=0;i<N;i++){rImg.data[i*4]=rgba[i*4];rImg.data[i*4+1]=rgba[i*4+1];rImg.data[i*4+2]=rgba[i*4+2];rImg.data[i*4+3]=255;}
+  resImgD=rImg;
+
+  const medA=accepted.length>3?[...accepted].sort((a,b)=>a.a-b.a)[Math.floor(accepted.length/2)].a:100;
+  const cols=accepted.map(b=>({x:b.x,y:b.y,r:b.r,big:b.a>medA*3}));
+  lastR=cols;
+  const dc=document.getElementById('dc');dc.getContext('2d').putImageData(rImg,0,0);
+  document.querySelectorAll('.cm').forEach(m=>m.remove());drawM(cols,dc);
+
+  const total=accepted.length+edgeEst;
+  const avgA=accepted.length>0?Math.round(accepted.reduce((s,b)=>s+b.a,0)/accepted.length):0;
+
+  dbg('\n═══ 结果 ═══');
+  dbg('检测: '+accepted.length+(edgeEst>0?' + 边缘'+edgeEst:'')+' = '+total);
+
+  document.getElementById('bn').textContent=total;
+  document.getElementById('topN').textContent=total;
+  document.getElementById('s1').textContent=accepted.length;
+  document.getElementById('s2').textContent=rejected;
+  document.getElementById('s3').textContent=avgA+'px²';
+  document.getElementById('s4').textContent=adjThresh.toFixed(1);
+  document.getElementById('autoTxt').textContent='Otsu='+autoThresh.toFixed(1)+(autoThresh!==adjThresh?' → 调整='+adjThresh.toFixed(1):'')+' · 对比度≥'+autoConThresh.toFixed(1)+' · bg σ='+bgS.toFixed(0);
+  document.getElementById('qc').textContent=accepted.length<20?'低密度':accepted.length<200?'适宜':'高密度';
+  document.getElementById('cl').textContent='检测 '+accepted.length+' · 候选 '+blobs.length+(edgeEst>0?' · 边缘 +'+edgeEst:'');
+  document.getElementById('rp').classList.add('active');
+  curView='result';document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('active',b.dataset.v==='result'));
+  sp(100,'完成: '+total);setTimeout(()=>spv(false),800);
+  btn.disabled=false;btn.textContent='▸ 重新分析';
+}
+</script>
+</body>
+</html>
